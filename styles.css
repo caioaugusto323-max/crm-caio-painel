@@ -358,3 +358,8 @@ button { font-family: inherit; cursor: pointer; }
   font-weight: 600;
 }
 .btn-delete-lead:disabled { opacity: .6; cursor: default; }
+
+/* Botão "Criar convite na agenda" (ficha do lead) */
+.btn-convite { display: inline-block; padding: 8px 14px; border-radius: 8px; background: #1F3A5F; color: #fff !important; text-decoration: none; font-weight: 600; font-size: 14px; }
+.btn-convite:hover { background: #2E567D; }
+.convite-dica { display: block; margin-top: 6px; font-size: 12.5px; line-height: 1.45; opacity: .8; }

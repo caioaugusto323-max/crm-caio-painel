@@ -380,14 +380,44 @@ function descricaoCasoHTML(texto) {
   if (!texto) return '';
   return '<div class="detail-section"><h3>Descrição do caso</h3><p>' + esc(texto) + '</p></div>';
 }
+// Monta o link do Google Agenda (evento pré-preenchido, sem data: o Dr. Caio escolhe).
+function linkConviteAgenda(l) {
+  var nome = l.nome_completo || l.nome || 'cliente';
+  var assunto = label(ASSUNTO_LABEL, l.assunto) || '';
+  var forma = label(CONTATO_LABEL, l.preferencia_contato) || '';
+  var detalhes = 'Consulta jurídica com o Dr. Caio Araújo.\n' +
+    (assunto ? 'Assunto: ' + assunto + '\n' : '') +
+    (forma ? 'Forma de atendimento: ' + forma + '\n' : '') +
+    (l.preferencia_contato === 'telefone' || l.preferencia_contato === 'whatsapp'
+      ? 'O Dr. Caio vai te chamar no número ' + l.telefone + ' no horário marcado.\n' : '') +
+    '\nCaio Araújo Advocacia e Consultoria Jurídica';
+  var p = new URLSearchParams({
+    action: 'TEMPLATE',
+    text: 'Consulta jurídica · Dr. Caio Araújo · ' + nome,
+    details: detalhes,
+    add: l.email,
+  });
+  return 'https://calendar.google.com/calendar/render?' + p.toString();
+}
+
 function openModal(id) {
   var l = LEADS_BY_ID[id];
   if (!l) return;
   el('modal-title').textContent = l.nome || 'Lead sem nome';
   var comp = l.comprovante_url
     ? '<button type="button" class="linklike" id="comp-open">ver comprovante</button>' : null;
+  // Convite na agenda: abre o Google Agenda já preenchido com o e-mail da pessoa
+  // como convidada. Ao salvar, o Google manda o e-mail de "consulta agendada".
+  var convite = l.email
+    ? '<a class="btn-convite" target="_blank" rel="noopener" href="' + esc(linkConviteAgenda(l)) + '">📅 Criar convite na agenda</a>' +
+      '<span class="convite-dica">Escolha a data e o horário e clique em <strong>Salvar</strong>. Quando o Google perguntar, ' +
+      'escolha <strong>Enviar</strong>: a pessoa recebe o e-mail de consulta agendada.' +
+      (l.preferencia_contato === 'video' ? ' Por ser por vídeo, clique também em <strong>Adicionar videoconferência do Google Meet</strong>.' : '') +
+      ' Depois, arraste o card pra "Consulta agendada".</span>'
+    : (l.estagio === 'consulta_paga' ? '<span class="convite-dica">Ainda sem e-mail: o convite aparece aqui quando a pessoa mandar o e-mail.</span>' : null);
   var body = '' +
     row('Estágio', esc(stageLabel(l.estagio))) +
+    row('Agendar', convite) +
     row('Assunto', esc(label(ASSUNTO_LABEL, l.assunto) || '')) +
     row('Telefone', esc(l.telefone)) +
     row('Origem', esc(label(ORIGEM_LABEL, l.origem) || '')) +

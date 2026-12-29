@@ -391,6 +391,8 @@ function openModal(id) {
     row('Assunto', esc(label(ASSUNTO_LABEL, l.assunto) || '')) +
     row('Telefone', esc(l.telefone)) +
     row('Origem', esc(label(ORIGEM_LABEL, l.origem) || '')) +
+    row('Atendimento', l.estado_conversa === 'humano' ? 'O Dr. Caio assumiu esta conversa (o bot não fala mais com essa pessoa)'
+      : (l.estado_conversa === 'cliente_ativo' ? 'Já é cliente (o bot não fala mais com essa pessoa)' : '')) +
     row('Entrou em', fmtDateTime(l.criado_em)) +
     row('Procedimento', esc(label(PROC_LABEL, l.tipo_procedimento) || '')) +
     row('Acordo', esc(l.acordo || '')) +

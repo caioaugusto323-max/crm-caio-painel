@@ -16,6 +16,7 @@ var STAGES = [
   { key: 'reagendar_manual',     label: 'Reagendar manualmente', dot: '#c2703e' },
   { key: 'outros_repasse',       label: 'Outros · repasse',     dot: '#8a5a8f' },
   { key: 'cliente_fechado',      label: 'Cliente fechado',      dot: '#2e5d43' },
+  { key: 'cliente_ativo',        label: 'Cliente ativo',        dot: '#1F3A5F' },
   { key: 'nao_seguiu',           label: 'Não seguiu em frente', dot: '#b4452f' }
 ];
 var STAGE_KEYS = STAGES.map(function (s) { return s.key; });
@@ -49,49 +50,40 @@ var ASSUNTO_ORDER = ['divorcio', 'guarda', 'pensao', 'inventario', 'imovel', 'ou
 // Abertura e encerramento são iguais em (quase) todos os assuntos — mostrados
 // como referência (não editáveis aqui); a lógica fina mora no bot.
 var REGUA_ABERTURA = [
+  'Já é cliente ou é a primeira vez? (cliente → vai pra coluna "Cliente ativo" e o bot não fala mais com ele)',
   'Nome da pessoa.',
-  'Como conheceu o escritório (Instagram · Indicação · Google · Outro) → origem.',
-  'Qual é o assunto? (menu dos 6 assuntos)'
+  'Cidade e estado.',
+  'Qual é o assunto? (menu dos 6 assuntos)',
+  'A origem (Instagram, Google…) o bot identifica sozinho, sem perguntar.'
 ];
 var REGUA_BLOCO_B = 'Fim padrão de Divórcio, Guarda, Pensão, Inventário e Imóvel: o bot informa o caminho provável (sem afirmar nada jurídico — sempre remete ao Dr. Caio), apresenta a Consulta Estratégica (R$ 539,25, abatida do contrato) e bifurca entre "vou pensar" e "quero a consulta". A chave PIX, o valor e as regras de decisão ficam no bot — não se editam aqui. ("Outros" não usa este bloco: só colhe o relato e repassa pro Caio.)';
 
 // Réguas padrão do Caio (base pra semear a tabela na 1ª vez).
 var REGUAS_PADRAO = [
   { assunto: 'divorcio', perguntas: [
-    { pergunta: 'Vocês dois estão de acordo com a separação?', opcoes: 'Sim\nAinda não' },
-    { pergunta: 'Tem filhos menores de idade?', opcoes: 'Sim\nNão' },
-    { pergunta: 'Há gravidez no momento?', opcoes: 'Sim\nNão' },
+    { pergunta: 'Vocês estão de acordo com o divórcio?', opcoes: 'Sim\nAinda não' },
+    { pergunta: 'Vocês têm filho menor de idade ou há gravidez?', opcoes: 'Sim\nNão' },
     { pergunta: 'Em algumas palavras, explique sua situação para que o Dr. Caio possa analisar.', tipo: 'descricao' }
   ]},
   { assunto: 'guarda', perguntas: [
-    { pergunta: 'Qual a idade da criança envolvida?' },
-    { pergunta: 'Atualmente, como está a rotina de convivência e com quem a criança está morando?', opcoes: 'Morando comigo\nMorando com o outro genitor\nGuarda já fixada por juiz (precisa de alteração)\nSem acordo formal (situação informal)' },
-    { pergunta: 'Já existe processo judicial em andamento sobre a guarda/pensão dessa criança, ou será a primeira vez na Justiça?' },
-    { pergunta: 'Existe possibilidade de acordo amigável entre os pais, ou a situação exige ação judicial (sem consenso)?' },
+    { pergunta: 'Com quem a criança mora hoje?', opcoes: 'Comigo\nCom o outro genitor\nGuarda já definida por juiz (quero mudar)' },
+    { pergunta: 'Há chance de acordo entre os pais?', opcoes: 'Sim\nNão, vai precisar de ação judicial' },
     { pergunta: 'Em algumas palavras, explique sua situação para que o Dr. Caio possa analisar.', tipo: 'descricao' }
   ]},
   { assunto: 'pensao', perguntas: [
-    { pergunta: 'Para qual destas situações você precisa de ajuda hoje?', opcoes: 'Fixar pensão pela 1ª vez\nCobrar pensão em atraso (Execução)\nAumentar o valor atual (Revisional)\nDiminuir ou cancelar a pensão (Revisional / Exoneração)' },
-    { pergunta: 'A pensão é destinada a quantos filhos (ou dependentes) e qual a idade deles?' },
-    { pergunta: 'Quem deve pagar possui trabalho formal ou autônomo/informal?', opcoes: 'Carteira assinada / Servidor\nAutônomo / Empresário\nDesempregado / Sem renda formal\nNão tenho certeza' },
-    { pergunta: 'Já existe acordo fixando o valor (Justiça ou papel), ou era tudo "de boca"?' },
-    { pergunta: 'No momento, algum valor está sendo pago espontaneamente ou o pagamento foi interrompido totalmente?' },
+    { pergunta: 'O que você precisa resolver sobre a pensão?', opcoes: 'Fixar pela 1ª vez\nCobrar pensão atrasada\nAumentar o valor\nDiminuir ou cancelar' },
+    { pergunta: 'Quem paga a pensão tem trabalho formal?', opcoes: 'Carteira assinada ou servidor\nAutônomo ou empresário\nSem renda formal\nNão sei' },
     { pergunta: 'Em algumas palavras, explique sua situação para que o Dr. Caio possa analisar.', tipo: 'descricao' }
   ]},
   { assunto: 'inventario', perguntas: [
-    { pergunta: 'Qual era o seu grau de parentesco com a pessoa falecida (filho(a), cônjuge/viúvo(a), irmão(ã))?' },
-    { pergunta: 'Há quanto tempo ocorreu o falecimento?', opcoes: 'Menos de 60 dias\nEntre 2 e 6 meses\nMais de 6 meses\nMais de 1 ano' },
+    { pergunta: 'Há quanto tempo foi o falecimento?', opcoes: 'Menos de 60 dias\nEntre 2 e 6 meses\nMais de 6 meses\nMais de 1 ano' },
     { pergunta: 'Existe herdeiro menor de 18 anos, incapaz, ou testamento?', opcoes: 'Todos maiores, capazes e sem testamento\nSim, há menor ou incapaz\nSim, existe testamento\nNão tenho certeza' },
-    { pergunta: 'Todos os herdeiros estão de acordo sobre a divisão, ou há conflito?', opcoes: 'Todos de acordo (Consensual)\nHá divergências (Litigioso)\nAinda não conversamos sobre isso' },
-    { pergunta: 'O patrimônio é composto por quais tipos de bens?', opcoes: 'Imóveis\nVeículos\nSaldos/Investimentos\nEmpresas/Quotas\nSem bens a partilhar' },
+    { pergunta: 'Os herdeiros estão de acordo sobre a divisão?', opcoes: 'Todos de acordo (Consensual)\nHá divergências (Litigioso)\nAinda não conversamos sobre isso' },
     { pergunta: 'Em algumas palavras, explique sua situação para que o Dr. Caio possa analisar.', tipo: 'descricao' }
   ]},
   { assunto: 'imovel', perguntas: [
-    { pergunta: 'Qual é o assunto principal relacionado ao imóvel?', opcoes: 'Regularizar imóvel / Obter escritura (Usucapião / Adjudicação)\nProblemas com Aluguel / Despejo / Inadimplemento\nInvasão / Disputa de Posse / Terreno\nAnulação de Venda / Distrato / Atraso na Entrega\nOutro assunto' },
-    { pergunta: 'Você é o proprietário registrado, posseiro/morador, locador (dono que aluga) ou inquilino?' },
-    { pergunta: 'O imóvel tem matrícula/registro definitivo no seu nome, ou só contrato de gaveta/promessa?', opcoes: 'Tem Matrícula / Registro definitivo\nApenas Contrato de Gaveta / Recibo\nNão tem documento (apenas posse de fato)\nNão sei informar' },
-    { pergunta: '(Se usucapião/posse) Há quanto tempo você/sua família está na posse de forma contínua?', opcoes: 'Menos de 5 anos\nEntre 5 e 10 anos\nMais de 10 ou 15 anos\nNão se aplica' },
-    { pergunta: 'Existe risco de perda do imóvel agora (despejo, leilão, ameaça de invasão, notificação com prazo a vencer)?' },
+    { pergunta: 'Qual é o assunto do imóvel?', opcoes: 'Regularizar ou tirar escritura\nAluguel ou despejo\nInvasão ou disputa de posse\nCompra e venda (anular, distrato, atraso)\nOutro' },
+    { pergunta: 'Tem algum prazo ou risco correndo agora (despejo, leilão, notificação)?', opcoes: 'Sim, há risco ou prazo correndo\nNão, sem urgência no momento' },
     { pergunta: 'Em algumas palavras, explique sua situação para que o Dr. Caio possa analisar.', tipo: 'descricao' }
   ]},
   { assunto: 'outros', perguntas: [

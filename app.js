@@ -17,6 +17,7 @@ var STAGES = [
   { key: 'outros_repasse',       label: 'Outros · repasse',     dot: '#8a5a8f' },
   { key: 'cliente_fechado',      label: 'Cliente fechado',      dot: '#2e5d43' },
   { key: 'cliente_ativo',        label: 'Cliente ativo',        dot: '#1F3A5F' },
+  { key: 'parceiro_outros',      label: 'Parceiros / outros',   dot: '#6b6b6b' },
   { key: 'nao_seguiu',           label: 'Não seguiu em frente', dot: '#b4452f' }
 ];
 var STAGE_KEYS = STAGES.map(function (s) { return s.key; });

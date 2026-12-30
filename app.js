@@ -17,7 +17,6 @@ var STAGES = [
   { key: 'outros_repasse',       label: 'Outros · repasse',     dot: '#8a5a8f' },
   { key: 'cliente_fechado',      label: 'Cliente fechado',      dot: '#2e5d43' },
   { key: 'cliente_ativo',        label: 'Cliente ativo',        dot: '#1F3A5F' },
-  { key: 'parceiro_outros',      label: 'Parceiros / outros',   dot: '#6b6b6b' },
   { key: 'nao_seguiu',           label: 'Não seguiu em frente', dot: '#b4452f' }
 ];
 var STAGE_KEYS = STAGES.map(function (s) { return s.key; });
@@ -31,10 +30,18 @@ var STAGE_GROUP = {
   perdido: 'nao_seguiu',
 };
 var SUBLABEL = {
+  cliente_antigo: 'Cliente antigo',
+  parceiro_outros: 'Parceiro / outros',
   sem_disposicao: 'Sem disposição',
   aguardando_decisao: 'Aguardando decisão',
   perdido: 'Perdido / sem retorno',
 };
+
+// Contatos que NÃO aparecem no Mural nem nos Resultados: ficam só na aba
+// Clientes gerais (os importados do WhatsApp do escritório e os parceiros).
+var FORA_DO_QUADRO = ['cliente_antigo', 'parceiro_outros'];
+function ehDoQuadro(l) { return FORA_DO_QUADRO.indexOf(l.estagio) === -1; }
+function leadsDoQuadro() { return LEADS.filter(ehDoQuadro); }
 
 var ORIGEM_LABEL = { instagram: 'Instagram', indicacao: 'Indicação', google: 'Google', outro: 'Outro' };
 var PROC_LABEL = {
@@ -292,7 +299,7 @@ function renderBoard() {
   var buckets = {};
   STAGE_KEYS.forEach(function (k) { buckets[k] = []; });
   var orphans = 0;
-  LEADS.forEach(function (lead) {
+  leadsDoQuadro().forEach(function (lead) {
     var real = STAGE_GROUP[lead.estagio] || lead.estagio;
     var k = buckets[real] ? real : 'novo';
     if (!buckets[real]) orphans++;
@@ -315,7 +322,8 @@ function renderBoard() {
       '</section>';
   }).join('');
 
-  el('lead-count').textContent = LEADS.length + (LEADS.length === 1 ? ' lead' : ' leads');
+  var nq = leadsDoQuadro().length;
+  el('lead-count').textContent = nq + (nq === 1 ? ' lead' : ' leads');
   wireCards();
   wireDropzones();
 }
@@ -510,7 +518,7 @@ function switchView(view) {
 }
 
 // ---------- Dashboard (Resultados) ----------
-function leadsOfMonth(mk) { return LEADS.filter(function (l) { return leadMonth(l) === mk; }); }
+function leadsOfMonth(mk) { return leadsDoQuadro().filter(function (l) { return leadMonth(l) === mk; }); }
 function gastoOfMonth(mk) {
   var g = GASTOS[mk] || { google: 0, meta: 0 };
   return { google: Number(g.google) || 0, meta: Number(g.meta) || 0, total: (Number(g.google) || 0) + (Number(g.meta) || 0) };
@@ -527,7 +535,7 @@ function byOrigem(leads) {
 // Meses com dados (leads ou gasto), ordenados, últimos N — pro gráfico de evolução.
 function monthsWithData(n) {
   var set = {};
-  LEADS.forEach(function (l) { var m = leadMonth(l); if (m) set[m] = true; });
+  leadsDoQuadro().forEach(function (l) { var m = leadMonth(l); if (m) set[m] = true; });
   Object.keys(GASTOS).forEach(function (m) { set[m] = true; });
   var keys = Object.keys(set).sort();
   if (keys.length > n) keys = keys.slice(keys.length - n);
@@ -720,10 +728,12 @@ async function saveGastoFromForm() {
 function renderClients() {
   el('clients-view').innerHTML = '' +
     '<div class="dash-head">' +
-      '<h2>Todos os contatos</h2>' +
+      '<h2>Clientes gerais</h2>' +
       '<div class="filters">' +
         '<input type="search" id="cli-busca" placeholder="Buscar por nome ou telefone…" />' +
-        '<select id="cli-estagio"><option value="">Todos os estágios</option>' +
+        '<select id="cli-estagio"><option value="">Todos</option>' +
+          '<option value="cliente_antigo">Clientes antigos</option>' +
+          '<option value="parceiro_outros">Parceiros / outros</option>' +
           STAGES.map(function (s) { return '<option value="' + s.key + '">' + esc(s.label) + '</option>'; }).join('') +
         '</select>' +
         '<select id="cli-origem"><option value="">Todas as origens</option>' +
@@ -753,23 +763,47 @@ function renderClientsTable() {
     return true;
   });
 
-  var head = '<table class="cli-tbl"><thead><tr>' +
-    '<th>Nome</th><th>Telefone</th><th>Assunto</th><th>Origem</th><th>Estágio</th><th>Entrou</th>' +
+  var head = '<p class="muted cli-resumo">' + rows.length + (rows.length === 1 ? ' contato' : ' contatos') + '</p>' +
+    '<table class="cli-tbl"><thead><tr>' +
+    '<th>Nome</th><th>Telefone</th><th>Etiqueta</th><th>Assunto</th><th>Classificação</th><th>Última conversa</th>' +
     '</tr></thead><tbody>';
   var body = rows.length ? rows.map(function (l) {
+    // Antigos e parceiros: dá pra reclassificar direto na lista.
+    var classif = FORA_DO_QUADRO.indexOf(l.estagio) !== -1
+      ? '<select class="cli-classif" data-id="' + esc(l.id) + '">' +
+          '<option value="cliente_antigo"' + (l.estagio === 'cliente_antigo' ? ' selected' : '') + '>Cliente antigo</option>' +
+          '<option value="parceiro_outros"' + (l.estagio === 'parceiro_outros' ? ' selected' : '') + '>Parceiro / outros</option>' +
+        '</select>'
+      : esc(stageLabel(l.estagio));
+    var etiqueta = l.etiqueta || label(ORIGEM_LABEL, l.origem) || '';
     return '<tr data-id="' + esc(l.id) + '">' +
       '<td>' + esc(l.nome || 'Sem nome') + '</td>' +
       '<td>' + esc(l.telefone || '—') + '</td>' +
+      '<td>' + (etiqueta ? '<span class="tag">' + esc(etiqueta) + '</span>' : '—') + '</td>' +
       '<td>' + esc(label(ASSUNTO_LABEL, l.assunto) || '—') + '</td>' +
-      '<td>' + esc(label(ORIGEM_LABEL, l.origem) || '—') + '</td>' +
-      '<td>' + esc(stageLabel(l.estagio)) + '</td>' +
-      '<td>' + fmtDate(l.criado_em) + '</td>' +
+      '<td>' + classif + '</td>' +
+      '<td>' + fmtDate(l.ultima_conversa_em || l.ultima_interacao || l.criado_em) + '</td>' +
     '</tr>';
   }).join('') : '<tr><td colspan="6" class="muted">Nenhum contato com esses filtros.</td></tr>';
 
   el('cli-table').innerHTML = head + body + '</tbody></table>';
   Array.prototype.forEach.call(document.querySelectorAll('#cli-table tr[data-id]'), function (tr) {
-    tr.addEventListener('click', function () { openModal(tr.getAttribute('data-id')); });
+    tr.addEventListener('click', function (e) {
+      if (e.target.closest('select')) return; // clicar no seletor não abre a ficha
+      openModal(tr.getAttribute('data-id'));
+    });
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('.cli-classif'), function (sel) {
+    sel.addEventListener('change', async function () {
+      var id = sel.getAttribute('data-id');
+      try {
+        await updateEstagio(id, sel.value);
+        if (LEADS_BY_ID[id]) LEADS_BY_ID[id].estagio = sel.value;
+        toast('Classificação salva.');
+      } catch (err) {
+        toast('Não consegui salvar: ' + (err.message || err));
+      }
+    });
   });
 }
 

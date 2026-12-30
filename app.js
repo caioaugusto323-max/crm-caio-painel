@@ -433,7 +433,9 @@ function openModal(id) {
     row('Atendimento', l.estado_conversa === 'humano'
       ? (l.caio_chamou_em
         ? 'Parou no valor: mensagem do Dr. Caio enviada em ' + fmtDateTime(l.caio_chamou_em) + '. Se a pessoa responder, o Dr. Caio segue (o bot saiu da conversa)'
-        : 'O Dr. Caio assumiu esta conversa (o bot não fala mais com essa pessoa)')
+        : (l.duvida_em && !l.caio_respondeu_em
+          ? 'Tem uma dúvida antes de agendar: aguardando resposta do Dr. Caio (desde ' + fmtDateTime(l.duvida_em) + ')'
+          : 'O Dr. Caio assumiu esta conversa (o bot não fala mais com essa pessoa)'))
       : (l.estado_conversa === 'cliente_ativo' ? 'Já é cliente (o bot não fala mais com essa pessoa)' : '')) +
     row('Entrou em', fmtDateTime(l.criado_em)) +
     row('Procedimento', esc(label(PROC_LABEL, l.tipo_procedimento) || '')) +
